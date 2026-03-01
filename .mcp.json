@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "codecompass": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "codecompass"
+      ]
+    }
+  }
+}
