@@ -7,17 +7,15 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { mkdir, writeFile } from "fs/promises";
 import { dirname, resolve } from "path";
 import { z } from "zod";
-import { startEmbeddingTracker } from "./core/embedding-tracker.js";
 import { getContextTree } from "./tools/context-tree.js";
 import { getFileSkeleton } from "./tools/file-skeleton.js";
-import { ensureMcpDataDir } from "./core/embeddings.js";
-import { semanticCodeSearch, invalidateSearchCache } from "./tools/semantic-search.js";
-import { semanticIdentifierSearch, invalidateIdentifierSearchCache } from "./tools/semantic-identifiers.js";
+import { searchCodebase } from "./tools/search-codebase.js";
+import { searchIdentifiers } from "./tools/search-identifiers.js";
+import { getCodebaseOverview } from "./tools/codebase-overview.js";
 import { getBlastRadius } from "./tools/blast-radius.js";
 import { runStaticAnalysis } from "./tools/static-analysis.js";
 import { proposeCommit } from "./tools/propose-commit.js";
 import { listRestorePoints, restorePoint } from "./git/shadow.js";
-import { semanticNavigate } from "./tools/semantic-navigate.js";
 import { getFeatureHub } from "./tools/feature-hub.js";
 
 type AgentTarget = "claude" | "cursor" | "vscode" | "windsurf";
@@ -122,29 +120,37 @@ server.tool(
 );
 
 server.tool(
-  "semantic_identifier_search",
-  "Search semantic intent at identifier level (functions, methods, classes, variables) with definition lines and ranked call sites. " +
-  "Uses embeddings over symbol signatures and source context, then returns line-numbered definition/call chains.",
+  "search_codebase",
+  "Search project files by keyword over headers and symbols, or get a compact file index for scanning. " +
+  "Two modes: (1) query provided = keyword search returning ranked matches, (2) no query or index=true = full project file index.",
   {
-    query: z.string().describe("Natural language intent to match identifiers and usages."),
-    top_k: z.number().optional().describe("How many identifiers to return. Default: 5."),
-    top_calls_per_identifier: z.number().optional().describe("How many ranked call sites per identifier. Default: 10."),
-    include_kinds: z.array(z.string()).optional().describe("Optional kinds filter, e.g. [\"function\", \"method\", \"variable\"]."),
-    semantic_weight: z.number().optional().describe("Weight for semantic similarity score. Default: 0.78."),
-    keyword_weight: z.number().optional().describe("Weight for keyword overlap score. Default: 0.22."),
+    query: z.string().optional().describe("Search terms. Omit for full file index mode."),
+    index: z.boolean().optional().describe("Force index mode even with a query. Default: false."),
+    max_tokens: z.number().optional().describe("Token budget for index output. Default: 15000."),
+    top_k: z.number().optional().describe("Max results for keyword mode. Default: 10."),
   },
-  async ({ query, top_k, top_calls_per_identifier, include_kinds, semantic_weight, keyword_weight }) => ({
+  async ({ query, index, max_tokens, top_k }) => ({
     content: [{
       type: "text" as const,
-      text: await semanticIdentifierSearch({
-        rootDir: ROOT_DIR,
-        query,
-        topK: top_k,
-        topCallsPerIdentifier: top_calls_per_identifier,
-        includeKinds: include_kinds,
-        semanticWeight: semantic_weight,
-        keywordWeight: keyword_weight,
-      }),
+      text: await searchCodebase({ rootDir: ROOT_DIR, query, index, maxTokens: max_tokens, topK: top_k }),
+    }],
+  }),
+);
+
+server.tool(
+  "search_identifiers",
+  "Find function, class, and variable definitions by keyword with ranked call sites. " +
+  "Shows where each identifier is defined (signature + line range) and every location it's used.",
+  {
+    query: z.string().describe("Search terms to match identifier names and signatures."),
+    top_k: z.number().optional().describe("How many identifiers to return. Default: 5."),
+    top_calls_per_identifier: z.number().optional().describe("How many call sites per identifier. Default: 10."),
+    include_kinds: z.array(z.string()).optional().describe("Filter by kind: function, method, class, variable, etc."),
+  },
+  async ({ query, top_k, top_calls_per_identifier, include_kinds }) => ({
+    content: [{
+      type: "text" as const,
+      text: await searchIdentifiers({ rootDir: ROOT_DIR, query, topK: top_k, topCallsPerIdentifier: top_calls_per_identifier, includeKinds: include_kinds }),
     }],
   }),
 );
@@ -165,45 +171,19 @@ server.tool(
 );
 
 server.tool(
-  "semantic_code_search",
-  "Search the codebase by MEANING, not just exact variable names. Uses Ollama embeddings over file headers and symbol names. " +
-  "Example: searching 'user authentication' finds files about login, sessions, JWT even if those exact words aren't used, with matched definition lines.",
+  "codebase_overview",
+  "Directory-grouped file index with import graph and dependency insights. " +
+  "Shows file headers, top symbols, import relationships, hub files (most imported), and leaf files (entry points).",
   {
-    query: z.string().describe("Natural language description of what you're looking for. Example: 'how are transactions signed'"),
-    top_k: z.number().optional().describe("Number of matches to return. Default: 5."),
-    semantic_weight: z.number().optional().describe("Weight for embedding similarity in hybrid ranking. Default: 0.72."),
-    keyword_weight: z.number().optional().describe("Weight for keyword overlap in hybrid ranking. Default: 0.28."),
-    min_semantic_score: z.number().optional().describe("Minimum semantic score filter. Accepts 0-1 or 0-100."),
-    min_keyword_score: z.number().optional().describe("Minimum keyword score filter. Accepts 0-1 or 0-100."),
-    min_combined_score: z.number().optional().describe("Minimum final score filter. Accepts 0-1 or 0-100."),
-    require_keyword_match: z.boolean().optional().describe("When true, only return files with keyword overlap."),
-    require_semantic_match: z.boolean().optional().describe("When true, only return files with positive semantic similarity."),
+    target_path: z.string().optional().describe("Scope to a subdirectory. Defaults to project root."),
+    max_tokens: z.number().optional().describe("Token budget. Default: 20000."),
+    show_imports: z.boolean().optional().describe("Include import graph. Default: true."),
+    show_insights: z.boolean().optional().describe("Include hub/leaf/cluster analysis. Default: true."),
   },
-  async ({
-    query,
-    top_k,
-    semantic_weight,
-    keyword_weight,
-    min_semantic_score,
-    min_keyword_score,
-    min_combined_score,
-    require_keyword_match,
-    require_semantic_match,
-  }) => ({
+  async ({ target_path, max_tokens, show_imports, show_insights }) => ({
     content: [{
       type: "text" as const,
-      text: await semanticCodeSearch({
-        rootDir: ROOT_DIR,
-        query,
-        topK: top_k,
-        semanticWeight: semantic_weight,
-        keywordWeight: keyword_weight,
-        minSemanticScore: min_semantic_score,
-        minKeywordScore: min_keyword_score,
-        minCombinedScore: min_combined_score,
-        requireKeywordMatch: require_keyword_match,
-        requireSemanticMatch: require_semantic_match,
-      }),
+      text: await getCodebaseOverview({ rootDir: ROOT_DIR, targetPath: target_path, maxTokens: max_tokens, showImports: show_imports, showInsights: show_insights }),
     }],
   }),
 );
@@ -248,16 +228,12 @@ server.tool(
     file_path: z.string().describe("Where to save the file (relative to project root)."),
     new_content: z.string().describe("The complete file content to save."),
   },
-  async ({ file_path, new_content }) => {
-    invalidateSearchCache();
-    invalidateIdentifierSearchCache();
-    return {
-      content: [{
-        type: "text" as const,
-        text: await proposeCommit({ rootDir: ROOT_DIR, filePath: file_path, newContent: new_content }),
-      }],
-    };
-  },
+  async ({ file_path, new_content }) => ({
+    content: [{
+      type: "text" as const,
+      text: await proposeCommit({ rootDir: ROOT_DIR, filePath: file_path, newContent: new_content }),
+    }],
+  }),
 );
 
 server.tool(
@@ -285,8 +261,6 @@ server.tool(
   },
   async ({ point_id }) => {
     const restored = await restorePoint(ROOT_DIR, point_id);
-    invalidateSearchCache();
-    invalidateIdentifierSearchCache();
     return {
       content: [{
         type: "text" as const,
@@ -296,23 +270,6 @@ server.tool(
       }],
     };
   },
-);
-
-server.tool(
-  "semantic_navigate",
-  "Browse the codebase by MEANING, not directory structure. Uses spectral clustering on Ollama embeddings to group " +
-  "semantically related files into labeled clusters. Inspired by Gabriella Gonzalez's semantic navigator. " +
-  "Requires Ollama running with an embedding model and a chat model for labeling.",
-  {
-    max_depth: z.number().optional().describe("Maximum nesting depth of clusters. Default: 3."),
-    max_clusters: z.number().optional().describe("Maximum sub-clusters per level. Default: 20."),
-  },
-  async ({ max_depth, max_clusters }) => ({
-    content: [{
-      type: "text" as const,
-      text: await semanticNavigate({ rootDir: ROOT_DIR, maxDepth: max_depth, maxClusters: max_clusters }),
-    }],
-  }),
 );
 
 server.tool(
@@ -344,20 +301,6 @@ async function main() {
     await runInitCommand(args.slice(1));
     return;
   }
-  await ensureMcpDataDir(ROOT_DIR);
-  const trackerEnabled = (process.env.CONTEXTPLUS_EMBED_TRACKER ?? "true").toLowerCase() !== "false";
-  const stopTracker = trackerEnabled
-    ? startEmbeddingTracker({
-      rootDir: ROOT_DIR,
-      debounceMs: Number.parseInt(process.env.CONTEXTPLUS_EMBED_TRACKER_DEBOUNCE_MS ?? "700", 10),
-      maxFilesPerTick: Number.parseInt(process.env.CONTEXTPLUS_EMBED_TRACKER_MAX_FILES ?? "8", 10),
-    })
-    : () => { };
-
-  process.once("SIGINT", () => stopTracker());
-  process.once("SIGTERM", () => stopTracker());
-  process.once("exit", () => stopTracker());
-
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error(`CodeCompass MCP server running on stdio | root: ${ROOT_DIR}`);
