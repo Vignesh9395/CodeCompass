@@ -10,8 +10,8 @@ const toolGroupsLight = [
     tools: [
       { color: "#000000", label: "Context Tree" },
       { color: "#111111", label: "File Skeleton" },
-      { color: "#222222", label: "Semantic Search" },
-      { color: "#333333", label: "Semantic Identifiers" },
+      { color: "#222222", label: "Search Codebase" },
+      { color: "#333333", label: "Search Identifiers" },
     ],
   },
   {
@@ -51,8 +51,8 @@ const toolGroupsDark = [
     tools: [
       { color: "#ffffff", label: "Context Tree" },
       { color: "#eeeeee", label: "File Skeleton" },
-      { color: "#dddddd", label: "Semantic Search" },
-      { color: "#cccccc", label: "Semantic Identifiers" },
+      { color: "#dddddd", label: "Search Codebase" },
+      { color: "#cccccc", label: "Search Identifiers" },
     ],
   },
   {
@@ -162,7 +162,7 @@ export default function ToolDiagram() {
             whiteSpace: "nowrap",
           }}
         >
-          Context+ MCP
+          CodeCompass MCP
         </span>
         <div
           style={{

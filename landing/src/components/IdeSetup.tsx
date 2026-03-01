@@ -21,15 +21,10 @@ function buildConfig(runner: string, ideId: string): string {
     return JSON.stringify(
       {
         servers: {
-          contextplus: {
+          codecompass: {
             type: "stdio",
             command: isNpx ? "npx" : "bunx",
-            args: isNpx ? ["-y", "contextplus"] : ["contextplus"],
-            env: {
-              OLLAMA_EMBED_MODEL: "nomic-embed-text",
-              OLLAMA_CHAT_MODEL: "gemma2:27b",
-              OLLAMA_API_KEY: "YOUR_OLLAMA_API_KEY",
-            },
+            args: isNpx ? ["-y", "codecompass"] : ["codecompass"],
           },
         },
         inputs: [],
@@ -42,14 +37,9 @@ function buildConfig(runner: string, ideId: string): string {
   return JSON.stringify(
     {
       mcpServers: {
-        contextplus: {
+        codecompass: {
           command: isNpx ? "npx" : "bunx",
-          args: isNpx ? ["-y", "contextplus"] : ["contextplus"],
-          env: {
-            OLLAMA_EMBED_MODEL: "nomic-embed-text",
-            OLLAMA_CHAT_MODEL: "gemma2:27b",
-            OLLAMA_API_KEY: "YOUR_OLLAMA_API_KEY",
-          },
+          args: isNpx ? ["-y", "codecompass"] : ["codecompass"],
         },
       },
     },
@@ -60,8 +50,8 @@ function buildConfig(runner: string, ideId: string): string {
 
 function buildInitCommand(runner: string, agent: string): string {
   return runner === "npx"
-    ? `npx -y contextplus init ${agent}`
-    : `bunx contextplus init ${agent}`;
+    ? `npx -y codecompass init ${agent}`
+    : `bunx codecompass init ${agent}`;
 }
 
 function highlightJson(json: string): ReactNode[] {
@@ -183,9 +173,9 @@ export default function IdeSetup() {
               marginBottom: 40,
             }}
           >
-            &ldquo;Context+ is the best thing that has happened to my
-            agent.&rdquo; Give it the semantic understanding it deserves. Add
-            Context+ to your IDE by pasting the following JSON into your MCP
+            &ldquo;CodeCompass is the best thing that has happened to my
+            agent.&rdquo; Give it the structural understanding it deserves. Add
+            CodeCompass to your IDE by pasting the following JSON into your MCP
             configuration file.
           </p>
 
@@ -387,42 +377,6 @@ export default function IdeSetup() {
             </pre>
           </div>
 
-          <a
-            href="https://ollama.com/settings/keys"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              marginTop: 16,
-              fontSize: 13,
-              fontWeight: 300,
-              fontFamily: "var(--font-geist-pixel-square)",
-              color: "var(--text-faint)",
-              textDecoration: "none",
-              transition: "color 0.15s",
-            }}
-          >
-            Before using Context+, make sure Ollama is running and install the
-            required models (for example, nomic-embed-text and gemma2:27b).{" "}
-            <span style={{ textDecoration: "underline" }}>
-              Get your Ollama Cloud API key here
-            </span>
-            <svg
-              width="9"
-              height="9"
-              viewBox="0 0 12 12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3.5 1.5H10.5V8.5" />
-              <path d="M10.5 1.5L1.5 10.5" />
-            </svg>
-          </a>
         </div>
 
         <div

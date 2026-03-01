@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 
-const INSTRUCTIONS = `# Context+ MCP - Agent Instructions
+const INSTRUCTIONS = `# CodeCompass MCP - Agent Instructions
 
 ## Purpose
 
-You are equipped with the Context+ MCP server. It gives you structural awareness of the entire codebase without reading every file. Follow this workflow strictly to conserve context and maximize accuracy.
+You are equipped with the CodeCompass MCP server. It gives you structural awareness of the entire codebase without reading every file. Follow this workflow strictly to conserve context and maximize accuracy.
 
 ## Architecture
 
@@ -17,15 +17,14 @@ The MCP server is built with TypeScript and communicates over stdio using the Mo
 - \`parser.ts\` - Multi-language symbol extraction via tree-sitter AST with regex fallback. Supports 14+ languages.
 - \`tree-sitter.ts\` - WASM grammar loader for 43 file extensions using web-tree-sitter 0.20.8.
 - \`walker.ts\` - Gitignore-aware recursive directory traversal with depth and target path control.
-- \`embeddings.ts\` - Ollama vector embedding engine with disk cache, cosine similarity search, and API key support.
 
 **Tools Layer** (\`src/tools/\`):
 
 - \`context-tree.ts\` - Token-aware structural tree with symbol line ranges and Level 0/1/2 pruning.
 - \`file-skeleton.ts\` - Function signatures with line ranges, without reading full bodies.
-- \`semantic-search.ts\` - Ollama-powered semantic file search with symbol definition lines and 60s cache TTL.
-- \`semantic-identifiers.ts\` - Identifier-level semantic search returning ranked definitions + call chains with line numbers.
-- \`semantic-navigate.ts\` - Browse-by-meaning navigator using spectral clustering and Ollama labeling.
+- \`search-codebase.ts\` - Keyword search over file headers/symbols with compact file index.
+- \`search-identifiers.ts\` - Identifier-level keyword search with call sites and line numbers.
+- \`codebase-overview.ts\` - Directory structure + import graph + dependency insights.
 - \`blast-radius.ts\` - Symbol usage tracer across the entire codebase.
 - \`static-analysis.ts\` - Native linter runner (tsc, eslint, py_compile, cargo check, go vet).
 - \`propose-commit.ts\` - Code gatekeeper validating headers, FEATURE tag, no inline comments, nesting, file length.
@@ -40,20 +39,6 @@ The MCP server is built with TypeScript and communicates over stdio using the Mo
 - \`shadow.ts\` - Shadow restore point system for undo without touching git history.
 
 **Entry Point**: \`src/index.ts\` registers 11 MCP tools and starts the stdio transport. Accepts an optional CLI argument for the target project root directory (defaults to \`process.cwd()\`).
-
-## Environment Variables
-
-| Variable             | Default            | Description                       |
-| -------------------- | ------------------ | --------------------------------- |
-| \`OLLAMA_EMBED_MODEL\` | \`nomic-embed-text\` | Embedding model name              |
-| \`OLLAMA_API_KEY\`     | (empty)            | Cloud auth (auto-detected by SDK) |
-| \`OLLAMA_CHAT_MODEL\`  | \`llama3.2\`         | Chat model for cluster labeling   |
-| \`CONTEXTPLUS_EMBED_BATCH_SIZE\` | \`8\` | Embedding batch per GPU call (hard-capped to 5-10) |
-| \`CONTEXTPLUS_EMBED_TRACKER\` | \`true\` | Enable realtime embedding updates for changed files/functions |
-| \`CONTEXTPLUS_EMBED_TRACKER_MAX_FILES\` | \`8\` | Max changed files per tracker tick (hard-capped to 5-10) |
-| \`CONTEXTPLUS_EMBED_TRACKER_DEBOUNCE_MS\` | \`700\` | Debounce before applying tracker refresh |
-
-Runtime cache: \`.mcp_data/\` is created at MCP startup and stores reusable embedding vectors for files, identifiers, and call sites. A realtime tracker watches file updates and refreshes changed function/file embeddings incrementally.
 
 ## Fast Execute Mode (Mandatory)
 
@@ -130,10 +115,10 @@ Strict order within every file:
 | Tool                   | When to Use                                             |
 | ---------------------- | ------------------------------------------------------- |
 | \`get_context_tree\`     | Start of every task. Map files + symbols with line ranges. |
-| \`semantic_navigate\`    | Browse codebase by meaning, not directory structure.    |
+| \`codebase_overview\`    | Directory structure + import graph + dependency insights. |
 | \`get_file_skeleton\`    | MUST run before full reads. Get signatures + line ranges first. |
-| \`semantic_code_search\` | Find relevant files by concept with symbol definition lines. |
-| \`semantic_identifier_search\` | Find closest functions/classes/variables and ranked call chains with line numbers. |
+| \`search_codebase\`      | Keyword search over headers/symbols, or compact file index. |
+| \`search_identifiers\`   | Identifier-level keyword search with call sites.        |
 | \`get_blast_radius\`     | Before deleting or modifying any symbol.                |
 | \`run_static_analysis\`  | After writing code. Catch dead code deterministically.  |
 | \`propose_commit\`       | The ONLY way to save files. Validates before writing.   |

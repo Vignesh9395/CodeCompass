@@ -24,15 +24,15 @@ const toolRefRows = [
       '"[function] L12-L58 export function parseFile(\n  filePath: string,\n  options?: ParseOptions\n): Promise<AST>;\n\n[class] L60-L130 export class Walker;\n  [method] L72-L94 walk(node: Node): void;\n  [method] L96-L118 getSymbols(): Symbol[];"',
   },
   {
-    name: "semantic_code_search",
-    desc: "Search the codebase by meaning, not exact text. Uses embeddings over file headers/symbols and returns matched definition lines.",
+    name: "search_codebase",
+    desc: "Keyword search over file headers/symbols, or compact file index. Returns matched definition lines with relevance scores.",
     input: "{ query: string, top_k?: number }",
     output:
-      '"1. src/auth/jwt.ts (94.0% total)\n   Semantic: 91.5% | Keyword: 96.2%\n   Definition lines: verifyToken@L20-L58, signToken@L60-L102\n2. src/auth/session.ts (87.4% total)\n   Definition lines: createSession@L12-L42"',
+      '"1. src/auth/jwt.ts (94.0%)\n   Keyword: 96.2%\n   Definition lines: verifyToken@L20-L58, signToken@L60-L102\n2. src/auth/session.ts (87.4%)\n   Definition lines: createSession@L12-L42"',
   },
   {
-    name: "semantic_identifier_search",
-    desc: "Find closest functions/classes/variables by meaning, then return ranked definition and call-chain locations with line numbers. Uses realtime-refreshed identifier embeddings.",
+    name: "search_identifiers",
+    desc: "Identifier-level keyword search with call sites. Find closest functions/classes/variables, then return ranked definition and call-chain locations with line numbers.",
     input:
       "{\n  query: string,\n  top_k?: number,\n  top_calls_per_identifier?: number,\n  include_kinds?: string[]\n}",
     output:
@@ -73,11 +73,11 @@ const toolRefRows = [
     output: '"Restored 1 file(s):\n  src/tools/search.ts"',
   },
   {
-    name: "semantic_navigate",
-    desc: "Browse codebase by meaning using spectral clustering. Groups semantically related files into labeled clusters.",
-    input: "{\n  max_depth?: number,\n  max_clusters?: number\n}",
+    name: "codebase_overview",
+    desc: "Directory structure + import graph + dependency insights. Provides a high-level map of the codebase organization.",
+    input: "{\n  max_depth?: number\n}",
     output:
-      '"Authentication (4 files)\n  src/auth/jwt.ts\n  src/auth/session.ts\n  src/middleware/guard.ts\n  src/models/user.ts\n\nParsing (3 files)\n  src/core/parser.ts\n  src/core/tree-sitter.ts\n  src/core/walker.ts"',
+      '"src/\n  auth/ (4 files, 12 imports)\n    jwt.ts -> session.ts, config.ts\n    session.ts -> config.ts\n  core/ (3 files, 8 imports)\n    parser.ts -> tree-sitter.ts, walker.ts\n\nDependencies: express, jsonwebtoken, zod"',
   },
   {
     name: "get_feature_hub",
@@ -92,7 +92,7 @@ const toolRefRows = [
 async function getStars(): Promise<number> {
   try {
     const res = await fetch(
-      "https://api.github.com/repos/ForLoopCodes/contextplus",
+      "https://api.github.com/repos/ForLoopCodes/codecompass",
       { cache: "no-store" },
     );
     if (!res.ok) {
@@ -138,7 +138,7 @@ export default async function Home() {
               fontFamily: "var(--font-geist-sans)",
             }}
           >
-            Semantic Intelligence for
+            Structural Intelligence for
             <br />
             <span style={{ color: "var(--text-primary)" }}>
               Large-Scale Engineering.
@@ -157,9 +157,9 @@ export default async function Home() {
               backgroundClip: "text",
             }}
           >
-            Context+ is an MCP server designed for developers who demand 99%
-            accuracy. By combining Tree-sitter AST parsing & Spectral
-            Clustering, Context+ turns a massive codebase into a searchable,
+            CodeCompass is an MCP server designed for developers who demand 99%
+            accuracy. By combining Tree-sitter AST parsing & keyword search,
+            CodeCompass turns a massive codebase into a searchable,
             hierarchical graph.
           </p>
         </section>
@@ -218,8 +218,8 @@ export default async function Home() {
             marginBottom: 40,
           }}
         >
-          Context+ guarantees minimal context bloat. It gives your agent deep
-          semantic understanding of your codebase, from AST parsing and symbol
+          CodeCompass guarantees minimal context bloat. It gives your agent deep
+          structural understanding of your codebase, from AST parsing and symbol
           navigation to blast radius analysis and commit validation. Nothing
           misses the context.
         </p>
@@ -423,11 +423,11 @@ export default async function Home() {
             color: "var(--text-primary)",
           }}
         >
-          Context+
+          CodeCompass
         </span>
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
           <a
-            href="https://www.npmjs.com/package/contextplus"
+            href="https://www.npmjs.com/package/codecompass"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center"
@@ -442,7 +442,7 @@ export default async function Home() {
             </svg>
           </a>
           <a
-            href="https://github.com/ForLoopCodes/contextplus"
+            href="https://github.com/ForLoopCodes/codecompass"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center"

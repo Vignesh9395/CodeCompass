@@ -36,21 +36,21 @@ const functions = [
     color: "#1a1a1a",
   },
   {
-    id: "semantic-search",
-    label: "Semantic Search",
-    desc: "File-level semantic search with definition lines",
+    id: "search-codebase",
+    label: "Search Codebase",
+    desc: "Keyword search over headers/symbols with file index",
     color: "#333333",
   },
   {
-    id: "identifier-search",
-    label: "Identifier Search",
-    desc: "Function and variable search with ranked call chains",
+    id: "search-identifiers",
+    label: "Search Identifiers",
+    desc: "Identifier-level keyword search with call sites",
     color: "#3a3a3a",
   },
   {
-    id: "semantic-navigate",
-    label: "Semantic Navigate",
-    desc: "Jump to related code by meaning",
+    id: "codebase-overview",
+    label: "Codebase Overview",
+    desc: "Directory structure + import graph + dependency insights",
     color: "#444444",
   },
   {
@@ -68,7 +68,7 @@ const functions = [
   {
     id: "feature-hub",
     label: "Feature Hub",
-    desc: "Cluster features by semantic similarity",
+    desc: "Obsidian-style feature hub navigator",
     color: "#777777",
   },
   {
