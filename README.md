@@ -1,8 +1,8 @@
 # CodeCompass
 
-Semantic Intelligence for Large-Scale Engineering.
+Structural Intelligence for AI Agents.
 
-CodeCompass is an MCP server designed for developers who demand 99% accuracy. By combining Tree-sitter AST parsing, Spectral Clustering, and Obsidian-style linking, CodeCompass turns a massive codebase into a searchable, hierarchical feature graph.
+CodeCompass is an MCP server that gives AI agents structural awareness of large codebases. It combines Tree-sitter AST parsing (43 file extensions), import graph analysis, and keyword search to expose symbols, dependencies, and call sites. The calling agent handles all semantic reasoning -- CodeCompass has zero external LLM dependencies.
 
 https://github.com/user-attachments/assets/a97a451f-c9b4-468d-b036-15b65fc13e79
 
@@ -10,40 +10,40 @@ https://github.com/user-attachments/assets/a97a451f-c9b4-468d-b036-15b65fc13e79
 
 ### Discovery
 
-| Tool                         | Description                                                                                                                                                      |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_context_tree`           | Structural AST tree of a project with file headers and symbol ranges (line numbers for functions/classes/methods). Dynamic pruning shrinks output automatically. |
-| `get_file_skeleton`          | Function signatures, class methods, and type definitions with line ranges, without reading full bodies. Shows the API surface.                                   |
-| `semantic_code_search`       | Search by meaning, not exact text. Uses embeddings over file headers/symbols and returns matched symbol definition lines.                                        |
-| `semantic_identifier_search` | Identifier-level semantic retrieval for functions/classes/variables with ranked call sites and line numbers.                                                     |
-| `semantic_navigate`          | Browse codebase by meaning using spectral clustering. Groups semantically related files into labeled clusters.                                                   |
+| Tool | Description |
+| --- | --- |
+| `get_context_tree` | Structural AST tree with file headers and symbol ranges. Dynamic token-aware pruning. |
+| `get_file_skeleton` | Function signatures and type definitions with line ranges. API surface only. |
+| `search_codebase` | Keyword search over headers/symbols, or compact file index for agent scanning. |
+| `search_identifiers` | Identifier-level keyword search with ranked call sites and line numbers. |
+| `codebase_overview` | Directory structure + import graph + dependency insights (hub files, leaf files, clusters). |
 
 ### Analysis
 
-| Tool                  | Description                                                                                                                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `get_blast_radius`    | Trace every file and line where a symbol is imported or used. Prevents orphaned references.                                   |
-| `run_static_analysis` | Run native linters and compilers to find unused variables, dead code, and type errors. Supports TypeScript, Python, Rust, Go. |
+| Tool | Description |
+| --- | --- |
+| `get_blast_radius` | Trace every file and line where a symbol is imported or used. |
+| `run_static_analysis` | Run native linters/compilers. Supports TypeScript, Python, Rust, Go. |
 
 ### Code Ops
 
-| Tool              | Description                                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `propose_commit`  | The only way to write code. Validates against strict rules before saving. Creates a shadow restore point before writing. |
-| `get_feature_hub` | Obsidian-style feature hub navigator. Hubs are `.md` files with `[[wikilinks]]` that map features to code files.         |
+| Tool | Description |
+| --- | --- |
+| `propose_commit` | Validate and write code with strict formatting rules. Creates shadow restore point. |
+| `get_feature_hub` | Obsidian-style hub navigator with `[[wikilinks]]`. |
 
 ### Version Control
 
-| Tool                  | Description                                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `list_restore_points` | List all shadow restore points created by `propose_commit`. Each captures file state before AI changes.    |
-| `undo_change`         | Restore files to their state before a specific AI change. Uses shadow restore points. Does not affect git. |
+| Tool | Description |
+| --- | --- |
+| `list_restore_points` | List shadow restore points created by `propose_commit`. |
+| `undo_change` | Restore files to state before an AI change. Does not affect git. |
 
 ## Setup
 
 ### Quick Start (npx / bunx)
 
-No installation needed. Add CodeCompass to your IDE MCP config.
+No installation needed. No environment variables required. Add CodeCompass to your IDE MCP config.
 
 For Claude Code, Cursor, and Windsurf, use `mcpServers`:
 
@@ -51,42 +51,28 @@ For Claude Code, Cursor, and Windsurf, use `mcpServers`:
 {
   "mcpServers": {
     "codecompass": {
-      "command": "bunx",
-      "args": ["codecompass"],
-      "env": {
-        "OLLAMA_EMBED_MODEL": "nomic-embed-text",
-        "OLLAMA_CHAT_MODEL": "gemma2:27b",
-        "OLLAMA_API_KEY": "YOUR_OLLAMA_API_KEY"
-      }
+      "command": "npx",
+      "args": ["-y", "codecompass"]
     }
   }
 }
 ```
 
-For VS Code (`.vscode/mcp.json`), use `servers` and `inputs`:
+For VS Code (`.vscode/mcp.json`), use `servers`:
 
 ```json
 {
   "servers": {
     "codecompass": {
       "type": "stdio",
-      "command": "bunx",
-      "args": ["codecompass"],
-      "env": {
-        "OLLAMA_EMBED_MODEL": "nomic-embed-text",
-        "OLLAMA_CHAT_MODEL": "gemma2:27b",
-        "OLLAMA_API_KEY": "YOUR_OLLAMA_API_KEY"
-      }
+      "command": "npx",
+      "args": ["-y", "codecompass"]
     }
-  },
-  "inputs": []
+  }
 }
 ```
 
-If you prefer `npx`, use:
-
-- `"command": "npx"`
-- `"args": ["-y", "codecompass"]`
+You can substitute `bunx codecompass` for `npx -y codecompass` in any of the above.
 
 Or generate the MCP config file directly in your current directory:
 
@@ -95,16 +81,16 @@ npx -y codecompass init claude
 bunx codecompass init cursor
 ```
 
-Supported coding agent names: `claude`, `cursor`, `vscode`, `windsurf`.
+Supported agent names: `claude`, `cursor`, `vscode`, `windsurf`.
 
 Config file locations:
 
-| IDE         | Config File          |
-| ----------- | -------------------- |
-| Claude Code | `.mcp.json`          |
-| Cursor      | `.cursor/mcp.json`   |
-| VS Code     | `.vscode/mcp.json`   |
-| Windsurf    | `.windsurf/mcp.json` |
+| IDE | Config File |
+| --- | --- |
+| Claude Code | `.mcp.json` |
+| Cursor | `.cursor/mcp.json` |
+| VS Code | `.vscode/mcp.json` |
+| Windsurf | `.windsurf/mcp.json` |
 
 ### From Source
 
@@ -122,25 +108,13 @@ node build/index.js /path/to/my-project  # analyze a specific project
 
 Three layers built with TypeScript over stdio using the Model Context Protocol SDK:
 
-**Core** (`src/core/`) - Multi-language AST parsing (tree-sitter, 43 extensions), gitignore-aware traversal, Ollama vector embeddings with disk cache, wikilink hub graph.
+**Core** (`src/core/`) -- Multi-language AST parsing (Tree-sitter, 43 file extensions), import graph analysis (TS/JS, Python, Rust, Go), gitignore-aware file walker, keyword index.
 
-**Tools** (`src/tools/`) - 11 MCP tools exposing structural, semantic, and operational capabilities.
+**Tools** (`src/tools/`) -- 11 MCP tools exposing structural and operational capabilities.
 
-**Git** (`src/git/`) - Shadow restore point system for undo without touching git history.
+**Git** (`src/git/`) -- Shadow restore point system for undo without touching git history.
 
-**Runtime Cache** (`.mcp_data/`) - created on server startup; stores reusable file, identifier, and call-site embeddings to avoid repeated GPU/CPU embedding work. A realtime tracker refreshes changed files/functions incrementally.
-
-## Config
-
-| Variable                                | Default            | Description                                                   |
-| --------------------------------------- | ------------------ | ------------------------------------------------------------- |
-| `OLLAMA_EMBED_MODEL`                    | `nomic-embed-text` | Embedding model                                               |
-| `OLLAMA_API_KEY`                        | -                  | Ollama Cloud API key                                          |
-| `OLLAMA_CHAT_MODEL`                     | `llama3.2`         | Chat model for cluster labeling                               |
-| `CONTEXTPLUS_EMBED_BATCH_SIZE`          | `8`                | Embedding batch size per GPU call, clamped to 5-10            |
-| `CONTEXTPLUS_EMBED_TRACKER`             | `true`             | Enable realtime embedding refresh on file changes             |
-| `CONTEXTPLUS_EMBED_TRACKER_MAX_FILES`   | `8`                | Max changed files processed per tracker tick, clamped to 5-10 |
-| `CONTEXTPLUS_EMBED_TRACKER_DEBOUNCE_MS` | `700`              | Debounce window before tracker refresh                        |
+No external LLM dependencies. Zero configuration.
 
 ## Test
 
