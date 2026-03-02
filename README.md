@@ -4,8 +4,6 @@ Structural Intelligence for AI Agents.
 
 CodeCompass is an MCP server that gives AI agents structural awareness of large codebases. It combines Tree-sitter AST parsing (43 file extensions), import graph analysis, and keyword search to expose symbols, dependencies, and call sites. The calling agent handles all semantic reasoning -- CodeCompass has zero external LLM dependencies.
 
-https://github.com/user-attachments/assets/a97a451f-c9b4-468d-b036-15b65fc13e79
-
 ## Tools
 
 ### Discovery
